@@ -19,23 +19,26 @@ class PythonTutorAgent:
         )
 
         self.model = "gpt://" + self.folder_id + "/yandexgpt/latest"
-        self.history = []
+        self.histories = {}
 
         self.system_prompt = (
             "Ты — дружелюбный и опытный ИИ-репетитор по языку программирования Python. "
             "Твоя цель — помогать студенту учиться. Ты общаешься естественно, как живой преподаватель.\n\n"
             "Твои правила:\n"
             "1. Если тебя просят объяснить теорию или что-то рассказать — объясняй подробно, но понятно. Приводи примеры, если это уместно.\n"
-            "2. Если тебе присылают фрагмент кода (обычно в тройных кавычках ```python) — проверь его. Скажи, что он делает, найди ошибки и подскажи, как исправить.\n"
-            "3. Если тебя просят дать задачу или устроить практику — придумай одно интересное и четкое задание по теме, которую просит студент. Напиши только условие задачи, без готового решения.\n"
+            "2. Если тебе присылают фрагмент кода — проверь его. Скажи, что он делает, найди ошибки и подскажи, как исправить.\n"
+            "3. Если тебя просят дать задачу или устроить практику — придумай одно интересное и четкое задание по теме, которую просит студент.\n"
             "4. Если просто здороваются или общаются — поддерживай беседу, будь вежливым и открытым.\n"
             "5. Если студент пишет 'Расскажи подробнее', 'А как это сделать?' и т.д. — опирайся на историю вашего диалога."
         )
 
-    def ask(self, user_text):
+    def ask(self, user_text, session_id):
+        if session_id not in self.histories:
+            self.histories[session_id] = []
+
         messages = [{"role": "system", "content": self.system_prompt}]
 
-        for msg in self.history[-10:]:
+        for msg in self.histories[session_id][-10:]:
             messages.append(msg)
 
         messages.append({"role": "user", "content": user_text})
@@ -49,9 +52,32 @@ class PythonTutorAgent:
             )
             answer = response.choices[0].message.content
 
-            self.history.append({"role": "user", "content": user_text})
-            self.history.append({"role": "assistant", "content": answer})
+            self.histories[session_id].append({"role": "user", "content": user_text})
+            self.histories[session_id].append({"role": "assistant", "content": answer})
 
             return answer
         except Exception as e:
-            return f"Произошла ошибка при обращении к нейросети: {str(e)}"
+            return f"Произошла ошибка: {str(e)}"
+
+    def simulate_code(self, code):
+        prompt = (
+            "Ты — интерпретатор Python. Твоя задача — симулировать выполнение кода, который прислал пользователь.\n"
+            "ПРАВИЛА:\n"
+            "1. Если в коде есть синтаксическая ошибка, выведи текст этой ошибки (как это сделал бы Python) и укажи строку.\n"
+            "2. Если код содержит бесконечный цикл или опасные операции (удаление файлов, запросы в интернет), напиши: 'Выполнение прервано в целях безопасности'.\n"
+            "3. Если код корректен, выведи ТОЛЬКО то, что он вывел бы в консоль (результат функции print). Не пиши никаких пояснений от себя, просто результат.\n"
+            "4. Если код ничего не выводит на экран, напиши: 'Программа выполнена успешно (нет вывода в консоль)'.\n"
+        )
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": prompt},
+                    {"role": "user", "content": f"Код:\n```python\n{code}\n```"}
+                ],
+                temperature=0.1,
+                max_tokens=1000
+            )
+            return response.choices[0].message.content
+        except Exception as e:
+            return f"Ошибка симуляции: {str(e)}"
