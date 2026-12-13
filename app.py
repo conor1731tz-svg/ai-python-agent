@@ -7,29 +7,14 @@ app = FastAPI()
 templates = Jinja2Templates(directory="templates")
 agent = PythonTutorAgent()
 
-
 class ChatRequest(BaseModel):
     message: str
-    mode: str = "explain"
-
 
 @app.get("/")
 async def read_root(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
 
-
 @app.post("/chat")
 async def chat(request: ChatRequest):
-    user_text = request.message
-    mode = request.mode
-
-    if mode == "explain":
-        reply = agent.explain_concept(user_text)
-    elif mode == "code":
-        reply = agent.review_code(user_text)
-    elif mode == "task":
-        reply = agent.generate_task(user_text)
-    else:
-        reply = "Неизвестный режим."
-
+    reply = agent.ask(request.message)
     return {"reply": reply}

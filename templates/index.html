@@ -11,21 +11,23 @@
         .controls { display: flex; gap: 10px; }
         input[type="text"] { flex-grow: 1; padding: 10px; }
         button { padding: 10px 15px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 5px; }
-        select { padding: 10px; }
     </style>
 </head>
 <body>
 
     <h2>Изучение Python с ИИ</h2>
 
-    <div id="chat-box"></div>
+    <div id="chat-box">
+        <div class="bot-msg">
+            <b>Агент:</b> Привет! Я твой ИИ-репетитор по Python. Я могу:
+            <br>1. Объяснить любую тему простыми словами.
+            <br>2. Проверить твой код на ошибки (просто отправь его в чат).
+            <br>3. Придумать для тебя практическое задание.
+            <br>С чего начнем?
+        </div>
+    </div>
 
     <div class="controls">
-        <select id="mode">
-            <option value="explain">Объяснить теорию</option>
-            <option value="code">Разобрать мой код</option>
-            <option value="task">Дать задачу</option>
-        </select>
         <input type="text" id="user-input" placeholder="Введите сообщение...">
         <button onclick="sendMessage()">Отправить</button>
     </div>
@@ -34,7 +36,6 @@
         async function sendMessage() {
             const input = document.getElementById("user-input");
             const chatBox = document.getElementById("chat-box");
-            const mode = document.getElementById("mode").value;
             const text = input.value;
 
             if (!text) return;
@@ -46,7 +47,7 @@
             const response = await fetch('/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: text, mode: mode })
+                body: JSON.stringify({ message: text })
             });
 
             const data = await response.json();

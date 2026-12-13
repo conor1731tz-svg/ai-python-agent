@@ -21,8 +21,19 @@ class PythonTutorAgent:
         self.model = "gpt://" + self.folder_id + "/yandexgpt/latest"
         self.history = []
 
-    def _send_request(self, system_text, user_text, temperature=0.3):
-        messages = [{"role": "system", "content": system_text}]
+        self.system_prompt = (
+            "Ты — дружелюбный и опытный ИИ-репетитор по языку программирования Python. "
+            "Твоя цель — помогать студенту учиться. Ты общаешься естественно, как живой преподаватель.\n\n"
+            "Твои правила:\n"
+            "1. Если тебя просят объяснить теорию или что-то рассказать — объясняй подробно, но понятно. Приводи примеры, если это уместно.\n"
+            "2. Если тебе присылают фрагмент кода (обычно в тройных кавычках ```python) — проверь его. Скажи, что он делает, найди ошибки и подскажи, как исправить.\n"
+            "3. Если тебя просят дать задачу или устроить практику — придумай одно интересное и четкое задание по теме, которую просит студент. Напиши только условие задачи, без готового решения.\n"
+            "4. Если просто здороваются или общаются — поддерживай беседу, будь вежливым и открытым.\n"
+            "5. Если студент пишет 'Расскажи подробнее', 'А как это сделать?' и т.д. — опирайся на историю вашего диалога."
+        )
+
+    def ask(self, user_text):
+        messages = [{"role": "system", "content": self.system_prompt}]
 
         for msg in self.history[-10:]:
             messages.append(msg)
@@ -33,7 +44,7 @@ class PythonTutorAgent:
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                temperature=temperature,
+                temperature=0.5,
                 max_tokens=1500
             )
             answer = response.choices[0].message.content
@@ -44,33 +55,3 @@ class PythonTutorAgent:
             return answer
         except Exception as e:
             return f"Произошла ошибка при обращении к нейросети: {str(e)}"
-
-    def explain_concept(self, topic):
-        system_prompt = (
-            "Ты — дружелюбный и опытный преподаватель Python. Твоя цель — помогать студенту "
-            "изучать язык. Отвечай подробно, но понятно. Если тебя спрашивают о теории или "
-            "просто здороваются, отвечай естественно. Не нужно каждый раз пихать примеры кода, "
-            "если человек этого не просит."
-        )
-        return self._send_request(system_prompt, topic, temperature=0.5)
-
-    def review_code(self, code_snippet, ast_info=""):
-        system_prompt = (
-            "Ты — преподаватель Python. Твоя задача — проверить код студента. "
-            "Сначала скажи, что код делает. Затем укажи на ошибки (если есть). "
-            "Будь вежливым и поддерживающим. Если код правильный, похвали студента."
-        )
-        user_prompt = f"Вот код студента:\n```python\n{code_snippet}\n```\n"
-        if ast_info:
-            user_prompt += f"Результат автоматического разбора:\n{ast_info}"
-
-        return self._send_request(system_prompt, user_prompt, temperature=0.4)
-
-    def generate_task(self, topic="основы Python"):
-        system_prompt = (
-            "Ты — методист по Python. Придумай одно интересное практическое задание "
-            "для студента по указанной теме. Задание должно быть четким и выполнимым за 5-10 минут. "
-            "Напиши только условие задачи, без решения."
-        )
-        user_prompt = f"Сгенерируй задание на тему: {topic}."
-        return self._send_request(system_prompt, user_prompt, temperature=0.7)
